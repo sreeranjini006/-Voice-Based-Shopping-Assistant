@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Voice Shopping Assistant</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(to right, #8e2de2, #4a00e0);
+    color: #333;
+}
+
+h1, h3 {
+    color: #fff;
+}
+
+/* Navbar */
+.navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #0d1b2a;
+    padding: 15px 50px;
+    color: white;
+    position: sticky;
+    top: 0;
+}
+
+.navbar h2 { margin: 0; }
+
+.navbar ul {
+    list-style: none;
+    display: flex;
+    gap: 25px;
+}
+
+.navbar ul li {
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.navbar ul li:hover { color: #ff6f61; }
+
+/* Container */
+.container {
+    text-align: center;
+    margin: 50px auto;
+    max-width: 1200px;
+}
+
+/* Buttons */
+button {
+    padding: 12px 25px;
+    border: none;
+    background: #00bfa6;
+    color: white;
+    font-size: 18px;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: 0.3s;
+}
+
+button:hover { background: #008e76; }
+
+/* Output */
+#output { margin-top: 25px; font-size: 20px; color: #fff; }
+
+/* Products Grid */
+#productContainer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 20px;
+    margin-top: 20px;
+}
+
+.product-card {
+    background: #fff;
+    color: #333;
+    padding: 15px 20px;
+    border-radius: 12px;
+    width: 180px;
+    text-align: center;
+    box-shadow: 0 6px 15px rgba(0,0,0,0.2);
+    transition: 0.3s;
+    cursor: pointer;
+}
+
+.product-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+    background: #ffe0b2;
+}
+
+/* Cart */
+#cart {
+    background: rgba(255,255,255,0.95);
+    color: #333;
+    margin: 30px auto;
+    padding: 20px;
+    max-width: 400px;
+    border-radius: 12px;
+    box-shadow: 0 6px 15px rgba(0,0,0,0.2);
+    text-align: left;
+}
+
+#cart h3 { text-align: center; }
+
+#cart ul { list-style: none; padding-left: 0; }
+
+#cart ul li { padding: 8px 0; border-bottom: 1px solid #ddd; }
+
+#cartTotal {
+    font-weight: bold;
+    text-align: right;
+    margin-top: 10px;
+}
+
+#checkoutBtn {
+    display: block;
+    margin: 15px auto 0 auto;
+    padding: 10px 20px;
+    font-size: 16px;
+    background: #2e7d32;
+}
+
+#checkoutBtn:hover { background: #1b5e20; }
+
+/* Modal Styles */
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 10;
+    left: 0; top: 0;
+    width: 100%; height: 100%;
+    overflow: auto;
+    background-color: rgba(0,0,0,0.7);
+}
+
+.modal-content {
+    background-color: #fefefe;
+    margin: 100px auto;
+    padding: 20px;
+    border-radius: 12px;
+    width: 90%;
+    max-width: 400px;
+    text-align: left;
+    position: relative;
+}
+
+.close {
+    color: #aaa;
+    position: absolute;
+    right: 20px;
+    top: 10px;
+    font-size: 28px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.close:hover { color: #000; }
+
+.modal-content input {
+    width: 100%;
+    padding: 10px;
+    margin: 8px 0;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    box-sizing: border-box;
+}
+
+.modal-content button {
+    width: 100%;
+    margin-top: 15px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- Navbar -->
+<div class="navbar">
+    <h2>Voice Shop</h2>
+    <ul>
+        <li>Home</li>
+        <li>Products</li>
+        <li>Cart</li>
+        <li>Contact</li>
+    </ul>
+</div>
+
+<!-- Main Section -->
+<div class="container">
+    <h1>🎤 Voice-Based Shopping Assistant</h1>
+    <p>Click the button and speak your product</p>
+    <button onclick="startListening()">Start Voice Command</button>
+
+    <div id="output"></div>
+    <div id="productContainer"></div>
+
+    <div id="cart">
+        <h3>🛒 Cart</h3>
+        <ul id="cartItems"></ul>
+        <p id="cartTotal">Total: ₹0</p>
+        <button id="checkoutBtn" onclick="openModal()">Checkout</button>
+    </div>
+</div>
+
+<!-- Payment Modal -->
+<div id="paymentModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeModal()">&times;</span>
+        <h3>Payment Details</h3>
+        <p>Total: ₹<span id="modalTotal">0</span></p>
+        <input type="text" id="name" placeholder="Name on Card" required>
+        <input type="text" id="card" placeholder="Card Number" required>
+        <input type="text" id="expiry" placeholder="Expiry MM/YY" required>
+        <input type="text" id="cvv" placeholder="CVV" required>
+        <button onclick="payNow()">Pay Now</button>
+    </div>
+</div>
+
+<script>
+// Products
+const products = [
+    {name: "laptop", price: 50000}, {name: "phone", price: 20000},
+    {name: "shoes", price: 2000}, {name: "headphones", price: 3000},
+    {name: "watch", price: 7000}, {name: "bag", price: 1500},
+    {name: "dress", price: 2500}, {name: "camera", price: 12000},
+    {name: "keyboard", price: 1500}, {name: "mouse", price: 800},
+    {name: "jacket", price: 3500}, {name: "sunglasses", price: 1200},
+    {name: "wallet", price: 1000}, {name: "earbuds", price: 2500},
+    {name: "monitor", price: 10000}, {name: "printer", price: 6000},
+    {name: "backpack", price: 1800}, {name: "tablet", price: 15000},
+    {name: "gaming console", price: 30000}, {name: "smartwatch", price: 8000},
+    {name: "t-shirt", price: 800}, {name: "jeans", price: 1200},
+    {name: "bookshelf", price: 4000}, {name: "coffee maker", price: 2500},
+    {name: "blender", price: 1800}, {name: "chair", price: 2200},
+    {name: "desk lamp", price: 900}
+];
+
+let cart = [];
+
+// Voice recognition
+function startListening() {
+    const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+    recognition.lang = "en-US";
+    recognition.onstart = () => document.getElementById("output").innerHTML = "Listening...";
+    recognition.onresult = (event) => {
+        let text = event.results[0][0].transcript.toLowerCase();
+        document.getElementById("output").innerHTML = "You said: " + text;
+        displayMatchingProducts(text);
+    };
+    recognition.start();
+}
+
+// Display products
+function displayMatchingProducts(command) {
+    const container = document.getElementById("productContainer");
+    container.innerHTML = "";
+    const matches = products.filter(p => command.includes(p.name.toLowerCase()));
+    if(matches.length === 0){
+        container.innerHTML = "<p style='color:white'>No product found</p>";
+        return;
+    }
+    matches.forEach(p => {
+        const card = document.createElement("div");
+        card.className = "product-card";
+        card.innerHTML = `${p.name} - ₹${p.price}<br><small>Click to add to cart</small>`;
+        card.onclick = () => addToCart(p);
+        container.appendChild(card);
+    });
+}
+
+// Cart functions
+function addToCart(product){
+    cart.push(product);
+    updateCart();
+    alert(`${product.name} added to cart`);
+}
+
+function updateCart(){
+    const cartList = document.getElementById("cartItems");
+    const cartTotal = document.getElementById("cartTotal");
+    cartList.innerHTML = "";
+    cart.forEach(item => {
+        const li = document.createElement("li");
+        li.textContent = `${item.name} - ₹${item.price}`;
+        cartList.appendChild(li);
+    });
+    const total = cart.reduce((sum, item) => sum + item.price, 0);
+    cartTotal.textContent = `Total: ₹${total}`;
+}
+
+// Modal functions
+function openModal() {
+    if(cart.length === 0){ alert("Cart is empty!"); return; }
+    document.getElementById("modalTotal").innerText = cart.reduce((sum, i) => sum + i.price, 0);
+    document.getElementById("paymentModal").style.display = "block";
+}
+
+function closeModal() {
+    document.getElementById("paymentModal").style.display = "none";
+}
+
+// Simulate payment
+function payNow() {
+    const name = document.getElementById("name").value.trim();
+    const card = document.getElementById("card").value.trim();
+    const expiry = document.getElementById("expiry").value.trim();
+    const cvv = document.getElementById("cvv").value.trim();
+
+    if(!name || !card || !expiry || !cvv){
+        alert("Please fill all fields!");
+        return;
+    }
+
+    alert(`Payment Successful!\nThank you, ${name}`);
+    cart = [];
+    updateCart();
+    document.getElementById("productContainer").innerHTML = "";
+    document.getElementById("output").innerHTML = "";
+    closeModal();
+
+    // Clear form fields
+    document.getElementById("name").value = "";
+    document.getElementById("card").value = "";
+    document.getElementById("expiry").value = "";
+    document.getElementById("cvv").value = "";
+}
+</script>
+
+</body>
+</html>
